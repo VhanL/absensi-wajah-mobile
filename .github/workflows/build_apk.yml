@@ -19,11 +19,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      
+
       - name: Initialize Flutter Project
         run: flutter create . --org com.kelompok.absensi
 
-      - name: Configure Android Build
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Configure Android Build & Fix Plugin JVM
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
@@ -32,52 +35,15 @@ jobs:
           sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }; mavenCentral()|g' android/settings.gradle.kts android/build.gradle.kts || true
           sed -i "s|mavenCentral()|maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()|g" android/settings.gradle android/build.gradle || true
 
-          if [ -f "android/build.gradle.kts" ]; then
-            cat << 'EOF' >> android/build.gradle.kts
-
-          subprojects {
-              val configureJvm: Project.() -> Unit = {
-                  tasks.withType<JavaCompile>().configureEach {
-                      sourceCompatibility = JavaVersion.VERSION_17.toString()
-                      targetCompatibility = JavaVersion.VERSION_17.toString()
-                  }
-                  tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-                      compilerOptions {
-                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-                      }
-                  }
-              }
-              if (state.executed) {
-                  configureJvm()
-              } else {
-                  afterEvaluate { configureJvm() }
-              }
-          }
-          EOF
-          elif [ -f "android/build.gradle" ]; then
-            cat << 'EOF' >> android/build.gradle
-
-          subprojects {
-              afterEvaluate {
-                  tasks.withType(JavaCompile).configureEach {
-                      sourceCompatibility = JavaVersion.VERSION_17
-                      targetCompatibility = JavaVersion.VERSION_17
-                  }
-                  tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-                      compilerOptions {
-                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-                      }
-                  }
-              }
-          }
-          EOF
-          fi
-
-      - name: Install Dependencies
-        run: flutter pub get
+          for f in ~/.pub-cache/hosted/pub.dev/tflite_flutter-*/android/build.gradle; do
+            if [ -f "$f" ]; then
+              printf '\nandroid {\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = "17"\n    }\n}\n' >> "$f"
+              echo "Berhasil memperbarui $f"
+            fi
+          done
 
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --no-shrink
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
