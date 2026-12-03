@@ -29,7 +29,6 @@ jobs:
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
           
-          # Menggunakan mirror resmi Google agar tidak terkena limit 429 Maven Central
           sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }; mavenCentral()|g' android/settings.gradle.kts android/build.gradle.kts || true
           sed -i "s|mavenCentral()|maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()|g" android/settings.gradle android/build.gradle || true
 
@@ -37,16 +36,21 @@ jobs:
             cat << 'EOF' >> android/build.gradle.kts
 
           subprojects {
-              afterEvaluate {
+              val configureJvm: Project.() -> Unit = {
                   tasks.withType<JavaCompile>().configureEach {
                       sourceCompatibility = JavaVersion.VERSION_17.toString()
                       targetCompatibility = JavaVersion.VERSION_17.toString()
                   }
                   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-                      kotlinOptions {
-                          jvmTarget = "17"
+                      compilerOptions {
+                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
                       }
                   }
+              }
+              if (state.executed) {
+                  configureJvm()
+              } else {
+                  afterEvaluate { configureJvm() }
               }
           }
           EOF
@@ -60,8 +64,8 @@ jobs:
                       targetCompatibility = JavaVersion.VERSION_17
                   }
                   tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-                      kotlinOptions {
-                          jvmTarget = "17"
+                      compilerOptions {
+                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
                       }
                   }
               }
