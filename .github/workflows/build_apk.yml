@@ -23,27 +23,18 @@ jobs:
       - name: Initialize Flutter Project
         run: flutter create . --org com.kelompok.absensi
 
-      - name: Install Dependencies
-        run: flutter pub get
-
-      - name: Configure Android Build & Fix Plugin JVM
+      - name: Configure Android Permissions and SDK
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
-          
           sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }; mavenCentral()|g' android/settings.gradle.kts android/build.gradle.kts || true
-          sed -i "s|mavenCentral()|maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()|g" android/settings.gradle android/build.gradle || true
 
-          for f in ~/.pub-cache/hosted/pub.dev/tflite_flutter-*/android/build.gradle; do
-            if [ -f "$f" ]; then
-              printf '\nandroid {\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = "17"\n    }\n}\n' >> "$f"
-              echo "Berhasil memperbarui $f"
-            fi
-          done
+      - name: Install Dependencies
+        run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release --no-shrink
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
