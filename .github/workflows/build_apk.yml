@@ -20,17 +20,19 @@ jobs:
         with:
           channel: 'stable'
       
-      # Membuat struktur folder android otomatis
       - name: Initialize Flutter Project
         run: flutter create . --org com.kelompok.absensi
 
-      # Menambahkan izin kamera, minSdk 21, dan menyamakan target JVM 17 untuk semua plugin
       - name: Configure Android Build
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
           
+          # Menggunakan mirror resmi Google agar tidak terkena limit 429 Maven Central
+          sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }; mavenCentral()|g' android/settings.gradle.kts android/build.gradle.kts || true
+          sed -i "s|mavenCentral()|maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()|g" android/settings.gradle android/build.gradle || true
+
           if [ -f "android/build.gradle.kts" ]; then
             cat << 'EOF' >> android/build.gradle.kts
 
