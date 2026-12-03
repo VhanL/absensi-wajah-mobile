@@ -1,0 +1,36 @@
+name: Build Flutter APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      
+      # Membuat struktur folder android otomatis
+      - name: Initialize Flutter Project
+        run: flutter create . --org com.kelompok.absensi
+
+      # Menambahkan izin kamera di AndroidManifest.xml
+      - name: Add Camera Permission
+        run: |
+          sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AbsensiWajah-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
