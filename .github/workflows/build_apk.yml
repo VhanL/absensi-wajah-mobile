@@ -10,6 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # Memaksa menggunakan Java 17 agar tidak bentrok dengan plugin TFLite
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -18,10 +25,12 @@ jobs:
       - name: Initialize Flutter Project
         run: flutter create . --org com.kelompok.absensi
 
-      # Menambahkan izin kamera di AndroidManifest.xml
-      - name: Add Camera Permission
+      # Menambahkan izin kamera & menyesuaikan minSdk ke 21 untuk TFLite/MLKit
+      - name: Configure Android Manifest and Gradle
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
 
       - name: Install Dependencies
         run: flutter pub get
